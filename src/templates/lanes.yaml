@@ -1,0 +1,100 @@
+lanes:
+  reliability_trust:
+    label: "Reliability / Trust"
+    description: "High cost of failure; correctness and auditability matter. Defaults skew senior and slower time-to-hire."
+    defaults:
+      hiring_horizon_months: 3
+      seniority_mix: { junior: 0.20, mid: 0.35, senior: 0.45 }
+      ai_density_by_family:
+        eng_platform: 1
+        eng_product: 1
+        ml: 1
+        security_privacy: 0
+        data: 1
+        gtm: 0
+        ops: 0
+      time_to_hire_weeks_by_family:
+        eng_platform: { min: 6, typ: 10, max: 16 }
+        eng_product: { min: 5, typ: 9,  max: 14 }
+        ml:          { min: 6, typ: 12, max: 20 }
+        security_privacy: { min: 8, typ: 14, max: 24 }
+        data:        { min: 6, typ: 11, max: 18 }
+        gtm:         { min: 4, typ: 8,  max: 12 }
+        ops:         { min: 4, typ: 7,  max: 12 }
+      comp_placeholders_by_family:
+        eng_platform: { low: 180000, typ: 220000, high: 260000 }
+        eng_product:  { low: 170000, typ: 210000, high: 250000 }
+        ml:           { low: 190000, typ: 240000, high: 300000 }
+        security_privacy: { low: 190000, typ: 240000, high: 310000 }
+        data:         { low: 170000, typ: 220000, high: 280000 }
+        gtm:          { low: 130000, typ: 170000, high: 230000 }
+        ops:          { low: 120000, typ: 155000, high: 210000 }
+    recommended_templates:
+      - "reliability_core"
+
+  velocity_exploration:
+    label: "Velocity / Exploration"
+    description: "Fast iteration; reversibility higher. Defaults allow more junior/mid with higher AI density and shorter time-to-hire."
+    defaults:
+      hiring_horizon_months: 3
+      seniority_mix: { junior: 0.40, mid: 0.40, senior: 0.20 }
+      ai_density_by_family:
+        eng_platform: 2
+        eng_product: 3
+        ml: 2
+        security_privacy: 1
+        data: 2
+        gtm: 1
+        ops: 1
+      time_to_hire_weeks_by_family:
+        eng_platform: { min: 3, typ: 6,  max: 10 }
+        eng_product:  { min: 2, typ: 5,  max: 8  }
+        ml:           { min: 3, typ: 7,  max: 12 }
+        security_privacy: { min: 5, typ: 9, max: 14 }
+        data:         { min: 3, typ: 7,  max: 12 }
+        gtm:          { min: 2, typ: 5,  max: 8  }
+        ops:          { min: 2, typ: 5,  max: 9  }
+      comp_placeholders_by_family:
+        eng_platform: { low: 150000, typ: 190000, high: 240000 }
+        eng_product:  { low: 140000, typ: 180000, high: 230000 }
+        ml:           { low: 160000, typ: 210000, high: 270000 }
+        security_privacy: { low: 160000, typ: 210000, high: 270000 }
+        data:         { low: 150000, typ: 200000, high: 260000 }
+        gtm:          { low: 110000, typ: 150000, high: 210000 }
+        ops:          { low: 110000, typ: 145000, high: 200000 }
+    recommended_templates:
+      - "velocity_pods"
+
+  mismatch_risk:
+    label: "Mismatch / Risk"
+    description: "Lane mismatch likely. Defaults conservative on seniority and verification roles; meant as a stress-test scenario."
+    defaults:
+      hiring_horizon_months: 3
+      seniority_mix: { junior: 0.25, mid: 0.40, senior: 0.35 }
+      ai_density_by_family:
+        eng_platform: 1
+        eng_product: 2
+        ml: 1
+        security_privacy: 1
+        data: 1
+        gtm: 1
+        ops: 1
+      time_to_hire_weeks_by_family:
+        eng_platform: { min: 5, typ: 9,  max: 14 }
+        eng_product:  { min: 4, typ: 8,  max: 12 }
+        ml:           { min: 6, typ: 12, max: 18 }
+        security_privacy: { min: 6, typ: 12, max: 18 }
+        data:         { min: 5, typ: 10, max: 16 }
+        gtm:          { min: 3, typ: 7,  max: 11 }
+        ops:          { min: 3, typ: 6,  max: 10 }
+      comp_placeholders_by_family:
+        eng_platform: { low: 170000, typ: 210000, high: 260000 }
+        eng_product:  { low: 160000, typ: 200000, high: 250000 }
+        ml:           { low: 180000, typ: 230000, high: 290000 }
+        security_privacy: { low: 180000, typ: 230000, high: 290000 }
+        data:         { low: 170000, typ: 220000, high: 280000 }
+        gtm:          { low: 120000, typ: 160000, high: 220000 }
+        ops:          { low: 115000, typ: 150000, high: 205000 }
+    recommended_templates:
+      - "reliability_core"
+      - "velocity_pods"

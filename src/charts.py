@@ -1,0 +1,219 @@
+"""Plotly charts for pod headcount planner."""
+
+import math
+from typing import List, Dict
+import plotly.graph_objects as go
+
+from .model import Scenario
+
+
+def create_topology_chart(scenario: Scenario) -> go.Figure:
+    """Create a wheel-and-spoke pod topology diagram."""
+    pods = scenario.pods
+    edges = scenario.edges
+    n_pods = len(pods)
+
+    if n_pods == 0:
+        fig = go.Figure()
+        fig.add_annotation(text="No pods defined", x=0.5, y=0.5, showarrow=False)
+        return fig
+
+    # Calculate positions in a circle
+    pod_positions = {}
+    for i, pod in enumerate(pods):
+        angle = 2 * math.pi * i / n_pods - math.pi / 2  # Start from top
+        x = math.cos(angle)
+        y = math.sin(angle)
+        pod_positions[pod.pod_id] = (x, y)
+
+    # Create edge traces
+    edge_x = []
+    edge_y = []
+    for edge in edges:
+        if len(edge) == 2 and edge[0] in pod_positions and edge[1] in pod_positions:
+            x0, y0 = pod_positions[edge[0]]
+            x1, y1 = pod_positions[edge[1]]
+            edge_x.extend([x0, x1, None])
+            edge_y.extend([y0, y1, None])
+
+    # Create node data
+    node_x = []
+    node_y = []
+    node_text = []
+    node_hover = []
+    node_sizes = []
+
+    for pod in pods:
+        x, y = pod_positions[pod.pod_id]
+        node_x.append(x)
+        node_y.append(y)
+
+        headcount = sum(role.count for role in pod.roles)
+        node_text.append(f"{pod.label}<br>({headcount})")
+
+        # Build hover text with role details
+        hover_lines = [f"<b>{pod.label}</b>", f"Total: {headcount}"]
+        for role in pod.roles:
+            ai_str = "●" * role.ai_density if role.ai_density > 0 else "-"
+            hover_lines.append(f"• {role.title} ({role.level}): {role.count} [AI: {ai_str}]")
+        node_hover.append("<br>".join(hover_lines))
+
+        # Size based on headcount
+        node_sizes.append(30 + headcount * 8)
+
+    # Create figure
+    fig = go.Figure()
+
+    # Add edges
+    fig.add_trace(go.Scatter(
+        x=edge_x, y=edge_y,
+        mode='lines',
+        line=dict(width=2, color='#888'),
+        hoverinfo='none',
+        name='Coordination',
+    ))
+
+    # Add nodes
+    fig.add_trace(go.Scatter(
+        x=node_x, y=node_y,
+        mode='markers+text',
+        marker=dict(
+            size=node_sizes,
+            color='#4A90D9',
+            line=dict(width=2, color='white'),
+        ),
+        text=node_text,
+        textposition='bottom center',
+        hovertext=node_hover,
+        hoverinfo='text',
+        name='Pods',
+    ))
+
+    fig.update_layout(
+        title=dict(text=f"Pod Topology: {scenario.name}", x=0.5),
+        showlegend=False,
+        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.5, 1.5]),
+        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.5, 1.5]),
+        margin=dict(l=20, r=20, t=60, b=20),
+        height=500,
+        plot_bgcolor='white',
+    )
+
+    return fig
+
+
+def create_seniority_chart(scenario: Scenario) -> go.Figure:
+    """Create a stacked bar chart of seniority mix by pod."""
+    pods = scenario.pods
+
+    if not pods:
+        fig = go.Figure()
+        fig.add_annotation(text="No pods defined", x=0.5, y=0.5, showarrow=False)
+        return fig
+
+    pod_labels = []
+    junior_counts = []
+    mid_counts = []
+    senior_counts = []
+
+    for pod in pods:
+        pod_labels.append(pod.label)
+        j, m, s = 0, 0, 0
+        for role in pod.roles:
+            if role.level == "J":
+                j += role.count
+            elif role.level == "M":
+                m += role.count
+            elif role.level == "S":
+                s += role.count
+        junior_counts.append(j)
+        mid_counts.append(m)
+        senior_counts.append(s)
+
+    fig = go.Figure()
+
+    fig.add_trace(go.Bar(
+        name='Junior',
+        x=pod_labels,
+        y=junior_counts,
+        marker_color='#7CB342',
+    ))
+    fig.add_trace(go.Bar(
+        name='Mid',
+        x=pod_labels,
+        y=mid_counts,
+        marker_color='#FFA726',
+    ))
+    fig.add_trace(go.Bar(
+        name='Senior',
+        x=pod_labels,
+        y=senior_counts,
+        marker_color='#5C6BC0',
+    ))
+
+    fig.update_layout(
+        title=dict(text=f"Seniority Mix: {scenario.name}", x=0.5),
+        barmode='stack',
+        xaxis_title="Pod",
+        yaxis_title="Headcount",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(l=40, r=20, t=80, b=40),
+        height=400,
+    )
+
+    return fig
+
+
+def create_time_to_hire_chart(scenario: Scenario) -> go.Figure:
+    """Create a bar chart showing time-to-hire ranges by role."""
+    roles = []
+    for pod in scenario.pods:
+        for role in pod.roles:
+            roles.append({
+                "label": f"{role.title} ({pod.label})",
+                "min": role.tth_min,
+                "typ": role.tth_typ,
+                "max": role.tth_max,
+            })
+
+    if not roles:
+        fig = go.Figure()
+        fig.add_annotation(text="No roles defined", x=0.5, y=0.5, showarrow=False)
+        return fig
+
+    labels = [r["label"] for r in roles]
+    mins = [r["min"] for r in roles]
+    typs = [r["typ"] for r in roles]
+    maxs = [r["max"] for r in roles]
+
+    fig = go.Figure()
+
+    # Show typical with error bars for min/max
+    fig.add_trace(go.Bar(
+        name='Time to Hire (weeks)',
+        y=labels,
+        x=typs,
+        orientation='h',
+        marker_color='#4A90D9',
+        error_x=dict(
+            type='data',
+            symmetric=False,
+            array=[m - t for m, t in zip(maxs, typs)],
+            arrayminus=[t - n for t, n in zip(typs, mins)],
+            color='#333',
+            thickness=1.5,
+            width=4,
+        ),
+        hovertemplate='%{y}<br>Min: %{customdata[0]}w, Typ: %{x}w, Max: %{customdata[1]}w<extra></extra>',
+        customdata=list(zip(mins, maxs)),
+    ))
+
+    fig.update_layout(
+        title=dict(text=f"Time to Hire: {scenario.name}", x=0.5),
+        xaxis_title="Weeks",
+        yaxis_title="",
+        margin=dict(l=200, r=20, t=60, b=40),
+        height=max(300, len(roles) * 35 + 100),
+    )
+
+    return fig

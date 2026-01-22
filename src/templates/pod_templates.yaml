@@ -1,0 +1,110 @@
+pod_templates:
+  reliability_core:
+    label: "Reliability Core (3 pods)"
+    description: "A conservative starter topology with explicit verification capacity."
+    pods:
+      - pod_id: "product_eng"
+        label: "Product + Engineering"
+        role_defaults:
+          - family: "eng_product"
+            title: "Software Engineer"
+            level: "M"
+            count: 3
+          - family: "eng_product"
+            title: "Staff Engineer"
+            level: "S"
+            count: 1
+          - family: "ml"
+            title: "ML Engineer"
+            level: "M"
+            count: 1
+
+      - pod_id: "platform_data"
+        label: "Platform + Data"
+        role_defaults:
+          - family: "eng_platform"
+            title: "Platform Engineer"
+            level: "M"
+            count: 1
+          - family: "data"
+            title: "Data Engineer"
+            level: "M"
+            count: 1
+
+      - pod_id: "trust_ops"
+        label: "Trust + Ops"
+        role_defaults:
+          - family: "security_privacy"
+            title: "Security/Privacy Lead"
+            level: "S"
+            count: 1
+          - family: "ops"
+            title: "Ops / BizOps"
+            level: "M"
+            count: 1
+          - family: "gtm"
+            title: "GTM Generalist"
+            level: "M"
+            count: 1
+    edges:
+      - ["product_eng", "platform_data"]
+      - ["product_eng", "trust_ops"]
+      - ["platform_data", "trust_ops"]
+
+  velocity_pods:
+    label: "Velocity Pods (4 pods)"
+    description: "Small pods with higher AI density; orchestration assumed via seniors across pods."
+    pods:
+      - pod_id: "build"
+        label: "Build Pod"
+        role_defaults:
+          - family: "eng_product"
+            title: "Software Engineer"
+            level: "J"
+            count: 2
+          - family: "eng_product"
+            title: "Software Engineer"
+            level: "M"
+            count: 2
+          - family: "eng_product"
+            title: "Tech Lead"
+            level: "S"
+            count: 1
+
+      - pod_id: "ml"
+        label: "ML Pod"
+        role_defaults:
+          - family: "ml"
+            title: "ML Engineer"
+            level: "M"
+            count: 1
+          - family: "ml"
+            title: "Applied Scientist"
+            level: "J"
+            count: 1
+
+      - pod_id: "platform"
+        label: "Platform Pod"
+        role_defaults:
+          - family: "eng_platform"
+            title: "Platform Engineer"
+            level: "M"
+            count: 1
+
+      - pod_id: "gtm"
+        label: "GTM Pod"
+        role_defaults:
+          - family: "gtm"
+            title: "Founder-led Sales / GTM"
+            level: "M"
+            count: 1
+          - family: "ops"
+            title: "Ops Generalist"
+            level: "J"
+            count: 1
+    edges:
+      - ["build", "ml"]
+      - ["build", "platform"]
+      - ["build", "gtm"]
+      - ["ml", "platform"]
+      - ["gtm", "platform"]
