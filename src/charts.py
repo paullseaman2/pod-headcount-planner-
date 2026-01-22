@@ -20,21 +20,50 @@ def create_topology_chart(scenario: Scenario) -> go.Figure:
 
     # Calculate positions in a circle
     pod_positions = {}
+    pod_headcounts = {}
     for i, pod in enumerate(pods):
         angle = 2 * math.pi * i / n_pods - math.pi / 2  # Start from top
         x = math.cos(angle)
         y = math.sin(angle)
         pod_positions[pod.pod_id] = (x, y)
+        pod_headcounts[pod.pod_id] = sum(role.count for role in pod.roles)
 
-    # Create edge traces
-    edge_x = []
-    edge_y = []
+    # Calculate edge coordination loads (headcount product)
+    edge_loads = []
     for edge in edges:
         if len(edge) == 2 and edge[0] in pod_positions and edge[1] in pod_positions:
-            x0, y0 = pod_positions[edge[0]]
-            x1, y1 = pod_positions[edge[1]]
-            edge_x.extend([x0, x1, None])
-            edge_y.extend([y0, y1, None])
+            hc1 = pod_headcounts.get(edge[0], 1)
+            hc2 = pod_headcounts.get(edge[1], 1)
+            load = hc1 * hc2
+            edge_loads.append((edge, load))
+
+    # Determine thickness thresholds (3 levels: thin/default/thick)
+    if edge_loads:
+        loads = [l for _, l in edge_loads]
+        min_load, max_load = min(loads), max(loads)
+        load_range = max_load - min_load if max_load > min_load else 1
+        low_thresh = min_load + load_range / 3
+        high_thresh = min_load + 2 * load_range / 3
+    else:
+        low_thresh, high_thresh = 0, 0
+
+    # Group edges by thickness level
+    thin_edges = {"x": [], "y": []}   # width=1
+    med_edges = {"x": [], "y": []}    # width=2
+    thick_edges = {"x": [], "y": []}  # width=4
+
+    for edge, load in edge_loads:
+        x0, y0 = pod_positions[edge[0]]
+        x1, y1 = pod_positions[edge[1]]
+        if load <= low_thresh:
+            thin_edges["x"].extend([x0, x1, None])
+            thin_edges["y"].extend([y0, y1, None])
+        elif load <= high_thresh:
+            med_edges["x"].extend([x0, x1, None])
+            med_edges["y"].extend([y0, y1, None])
+        else:
+            thick_edges["x"].extend([x0, x1, None])
+            thick_edges["y"].extend([y0, y1, None])
 
     # Create node data
     node_x = []
@@ -72,14 +101,31 @@ def create_topology_chart(scenario: Scenario) -> go.Figure:
     # Create figure
     fig = go.Figure()
 
-    # Add edges
-    fig.add_trace(go.Scatter(
-        x=edge_x, y=edge_y,
-        mode='lines',
-        line=dict(width=2, color='#888'),
-        hoverinfo='none',
-        name='Coordination',
-    ))
+    # Add edges with varying thickness based on coordination intensity
+    if thin_edges["x"]:
+        fig.add_trace(go.Scatter(
+            x=thin_edges["x"], y=thin_edges["y"],
+            mode='lines',
+            line=dict(width=1, color='#888'),
+            hoverinfo='none',
+            showlegend=False,
+        ))
+    if med_edges["x"]:
+        fig.add_trace(go.Scatter(
+            x=med_edges["x"], y=med_edges["y"],
+            mode='lines',
+            line=dict(width=2, color='#888'),
+            hoverinfo='none',
+            showlegend=False,
+        ))
+    if thick_edges["x"]:
+        fig.add_trace(go.Scatter(
+            x=thick_edges["x"], y=thick_edges["y"],
+            mode='lines',
+            line=dict(width=4, color='#888'),
+            hoverinfo='none',
+            showlegend=False,
+        ))
 
     # Add nodes
     fig.add_trace(go.Scatter(
