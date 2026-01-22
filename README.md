@@ -95,8 +95,8 @@ pip-audit
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/pod-headcount-planner.git
-cd pod-headcount-planner
+git clone https://github.com/paullseaman2/pod-headcount-planner-.git
+cd pod-headcount-planner-
 
 # Create virtual environment
 python3 -m venv venv
