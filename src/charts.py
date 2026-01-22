@@ -49,10 +49,18 @@ def create_topology_chart(scenario: Scenario) -> go.Figure:
         node_y.append(y)
 
         headcount = sum(role.count for role in pod.roles)
-        node_text.append(f"{pod.label}<br>({headcount})")
+
+        # Calculate pod-level AI density
+        if pod.roles and headcount > 0:
+            avg_ai = sum(r.ai_density * r.count for r in pod.roles) / headcount
+            ai_label = "Low" if avg_ai <= 1.0 else "Med" if avg_ai <= 2.0 else "High"
+        else:
+            ai_label = "-"
+
+        node_text.append(f"{pod.label}<br>({headcount}) AI:{ai_label}")
 
         # Build hover text with role details
-        hover_lines = [f"<b>{pod.label}</b>", f"Total: {headcount}"]
+        hover_lines = [f"<b>{pod.label}</b>", f"Total: {headcount}", f"AI Density: {ai_label}"]
         for role in pod.roles:
             ai_str = "●" * role.ai_density if role.ai_density > 0 else "-"
             hover_lines.append(f"• {role.title} ({role.level}): {role.count} [AI: {ai_str}]")

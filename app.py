@@ -57,14 +57,14 @@ def main():
                 "Lane",
                 options=[l[0] for l in lane_options],
                 format_func=lambda x: dict(lane_options).get(x, x),
-                help="Lane selection prefills defaults. You can override any value.",
             )
+            st.caption("Lane selection applies default assumptions for seniority mix, AI density, and time-to-hire. All values remain editable.")
 
             # Show lane description
             if lane_id:
                 lane = st.session_state.lanes.get(lane_id)
                 if lane:
-                    st.caption(lane.description)
+                    st.caption(f"*{lane.description}*")
 
             template_options = get_template_options(st.session_state.templates)
             template_id = st.selectbox(
@@ -171,7 +171,26 @@ def render_scenario_editor(scenario: Scenario):
     st.subheader("Edit Roles")
 
     for pod_idx, pod in enumerate(scenario.pods):
-        with st.expander(f"📦 {pod.label} ({sum(r.count for r in pod.roles)} headcount)", expanded=True):
+        # Calculate pod-level AI density summary
+        pod_headcount = sum(r.count for r in pod.roles)
+        if pod.roles:
+            avg_ai = sum(r.ai_density * r.count for r in pod.roles) / max(pod_headcount, 1)
+            ai_label = "Low" if avg_ai <= 1.0 else "Med" if avg_ai <= 2.0 else "High"
+        else:
+            ai_label = "-"
+
+        with st.expander(f"📦 {pod.label} ({pod_headcount} HC) · AI: {ai_label}", expanded=True):
+            # Column headers
+            hdr_cols = st.columns([2, 1, 1, 1, 1, 1, 1, 1, 0.5])
+            hdr_cols[0].caption("Title")
+            hdr_cols[1].caption("Level")
+            hdr_cols[2].caption("Count")
+            hdr_cols[3].caption("AI Density")
+            hdr_cols[4].caption("TTH Min")
+            hdr_cols[5].caption("TTH Typ")
+            hdr_cols[6].caption("TTH Max")
+            hdr_cols[7].caption("Comp")
+
             for role_idx, role in enumerate(pod.roles):
                 render_role_editor(scenario, pod_idx, role_idx, role)
 
@@ -231,12 +250,13 @@ def render_role_editor(scenario: Scenario, pod_idx: int, role_idx: int, role: Ro
 
     with cols[3]:
         new_ai = st.selectbox(
-            "AI",
+            "AI Density",
             options=[0, 1, 2, 3],
             index=role.ai_density,
             key=f"ai_{role.id}",
             format_func=lambda x: ["None", "Low", "Med", "High"][x],
             label_visibility="collapsed",
+            help="AI Density (Force Multiplier / Risk Lever): Relative reliance on AI systems for this role's execution. Higher values increase throughput but increase verification and orchestration risk.",
         )
         if new_ai != role.ai_density:
             scenario.pods[pod_idx].roles[role_idx].ai_density = new_ai

@@ -67,7 +67,7 @@ lanes:
 
   mismatch_risk:
     label: "Mismatch / Risk"
-    description: "Lane mismatch likely. Defaults conservative on seniority and verification roles; meant as a stress-test scenario."
+    description: "Stress-test defaults applied. Conservative on seniority and verification roles; surfaces pressure points."
     defaults:
       hiring_horizon_months: 3
       seniority_mix: { junior: 0.25, mid: 0.40, senior: 0.35 }
